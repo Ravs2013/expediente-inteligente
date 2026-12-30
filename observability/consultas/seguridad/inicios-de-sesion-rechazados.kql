@@ -1,0 +1,5 @@
+// Inicios de sesión rechazados por dirección IP.
+traces
+| where cloud_RoleName == "expediente-api" and message == "Inicio de sesión rechazado"
+| summarize rechazos = count() by bin(timestamp, 1h), ip = tostring(customDimensions["ip"])
+| order by rechazos desc

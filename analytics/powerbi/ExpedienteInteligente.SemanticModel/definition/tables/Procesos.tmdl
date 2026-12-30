@@ -1,0 +1,63 @@
+/// Trámites que atiende el back office, con su plazo y los minutos de referencia del trabajo manual.
+table Procesos
+	lineageTag: b7343041-acac-59bb-8f35-f23576859266
+
+	column Proceso
+		dataType: string
+		isKey
+		lineageTag: 95c21914-68c3-5c6e-ab3b-063ba83e807b
+		summarizeBy: none
+		sourceColumn: Proceso
+		sortByColumn: 'Orden del proceso'
+
+	column 'Orden del proceso'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 733eaeaa-63bc-58e8-b913-0503e3fb86e2
+		summarizeBy: none
+		sourceColumn: Orden del proceso
+
+	column Equipo
+		dataType: string
+		lineageTag: 5d2c124f-8621-5ac8-b974-b14a38a56bb5
+		summarizeBy: none
+		sourceColumn: Equipo
+
+	/// Vacío en reclamos: su plazo es de 15 días hábiles.
+	column 'SLA (h)'
+		dataType: int64
+		formatString: 0
+		lineageTag: 059895ba-f3db-5aac-b4cf-415ae93777eb
+		summarizeBy: none
+		sourceColumn: SLA (h)
+
+	/// Supuesto del tiempo de un expediente revisado a mano. Se ajusta en src/backend/app/expedientes/dominio.py.
+	column 'Minutos de referencia'
+		dataType: int64
+		formatString: 0
+		lineageTag: 486cbedf-fe5d-51f1-a48a-7480c4279fc6
+		summarizeBy: none
+		sourceColumn: Minutos de referencia
+
+	partition Procesos = m
+		mode: import
+		source =
+				let
+				    Base = PostgreSQL.Database ( Servidor, BaseDatos ),
+				    Vista = Base{[ Schema = "bi", Item = "procesos" ]}[Data],
+				    Columnas = Table.SelectColumns ( Vista, { "Proceso", "Orden del proceso", "Equipo", "SLA (h)", "Minutos de referencia" } ),
+				    Tipos = Table.TransformColumnTypes (
+				        Columnas,
+				        {
+				            { "Proceso", type text },
+				            { "Orden del proceso", Int64.Type },
+				            { "Equipo", type text },
+				            { "SLA (h)", Int64.Type },
+				            { "Minutos de referencia", Int64.Type }
+				        }
+				    )
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,7 @@
+// Resultado de cada ejecución de la ingesta. Se ejecuta en Log Analytics, no en Application Insights.
+ContainerAppConsoleLogs_CL
+| where ContainerJobName_s startswith "job-ingesta"
+| extend registro = parse_json(Log_s)
+| where tostring(registro.mensaje) in ("Fuente sincronizada", "No se pudo indexar el documento")
+| project TimeGenerated, mensaje = tostring(registro.mensaje), registro
+| order by TimeGenerated desc

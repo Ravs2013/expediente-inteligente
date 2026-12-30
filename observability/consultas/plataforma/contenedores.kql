@@ -1,0 +1,5 @@
+// Reinicios y sondas fallidas. Se ejecuta en Log Analytics, no en Application Insights.
+ContainerAppSystemLogs_CL
+| where Reason_s in ("BackOff", "ProbeFailed", "ContainerCrashing", "Unhealthy", "Failed")
+| summarize eventos = count() by bin(TimeGenerated, 1h), recurso = coalesce(ContainerAppName_s, JobName_s), Reason_s
+| order by TimeGenerated desc

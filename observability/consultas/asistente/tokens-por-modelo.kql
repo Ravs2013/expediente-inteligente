@@ -1,0 +1,5 @@
+// Tokens de entrada y de salida por modelo.
+customMetrics
+| where name == "expediente.asistente.tokens"
+| summarize tokens = sum(valueSum) by modelo = tostring(customDimensions["modelo"]), tipo = tostring(customDimensions["tipo"])
+| order by tokens desc

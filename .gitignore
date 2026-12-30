@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+.venv/
+.coverage
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+
+# Claves locales y ambientes de azd
+.env
+.azure/
+
+# Resultados de las evaluaciones
+resultados/
+
+# Archivos locales de Power BI Desktop
+**/.pbi/localSettings.json
+**/.pbi/cache.abf

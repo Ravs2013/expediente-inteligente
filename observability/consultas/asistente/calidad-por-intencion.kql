@@ -1,0 +1,5 @@
+// Qué tipo de pregunta se responde con menos respaldo en las fuentes.
+customMetrics
+| where name == "expediente.asistente.evaluacion" and tostring(customDimensions["metrica"]) == "groundedness"
+| summarize promedio = round(sum(valueSum) / sum(valueCount), 2), turnos = sum(valueCount) by intencion = tostring(customDimensions["intencion"])
+| order by promedio asc

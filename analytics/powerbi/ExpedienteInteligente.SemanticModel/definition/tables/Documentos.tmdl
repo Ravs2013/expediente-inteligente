@@ -1,0 +1,182 @@
+/// Un registro por documento, con el resultado de su clasificación y extracción.
+table Documentos
+	lineageTag: c4db150e-5306-5986-b0a6-60fd0be2123c
+
+	measure 'Documentos procesados' = COUNTROWS ( Documentos )
+		formatString: #,0
+		displayFolder: Calidad
+		lineageTag: 8fb85da2-d62c-582c-850a-58632a8a7cb1
+
+	measure 'Total de campos corregidos' = SUM ( Documentos[Campos corregidos] )
+		formatString: #,0
+		displayFolder: Calidad
+		lineageTag: dfc55302-e7a7-5205-b9c1-f9e6bd05bc71
+
+	/// Campos que el analista no tuvo que corregir.
+	measure 'Exactitud de campos' = DIVIDE ( SUM ( Documentos[Campos extraídos] ) - [Total de campos corregidos], SUM ( Documentos[Campos extraídos] ) )
+		formatString: 0.0%
+		displayFolder: Calidad
+		lineageTag: f62f8b85-02a1-5776-b2e4-40debe3d88c2
+
+	/// Documentos cuyo tipo no se corrigió.
+	measure 'Exactitud de clasificación' = DIVIDE ( CALCULATE ( [Documentos procesados], Documentos[Tipo corregido] = FALSE () ), [Documentos procesados] )
+		formatString: 0.0%
+		displayFolder: Calidad
+		lineageTag: 69d5f566-cc58-51a0-8f73-048e36a6477e
+
+	measure '% documentos con revisión' = DIVIDE ( CALCULATE ( [Documentos procesados], Documentos[Requiere revisión] = TRUE () ), [Documentos procesados] )
+		formatString: 0%
+		displayFolder: Calidad
+		lineageTag: d3b209e2-2779-5dff-8ed3-c4a789bd99ff
+
+	measure 'Confianza promedio' = AVERAGE ( Documentos[Confianza] )
+		formatString: 0.0%
+		displayFolder: Calidad
+		lineageTag: b45d5053-32db-5f28-9aae-fdb7625ce88f
+
+	/// Mediana del tiempo de extracción.
+	measure 'Segundos por documento' = MEDIAN ( Documentos[Segundos de extracción] )
+		formatString: 0.0
+		displayFolder: Calidad
+		lineageTag: 7ae8e35b-ea3f-5e66-a975-474c6f0dce73
+
+	measure 'Nota de exactitud' = FORMAT ( [Total de campos corregidos] + 0, "#,0" ) & " campos corregidos"
+		displayFolder: Notas
+		lineageTag: e009dc38-b771-529b-9e88-1b3a587afbb1
+
+	measure 'Nota de documentos' = FORMAT ( [Documentos procesados] + 0, "#,0" ) & " documentos"
+		displayFolder: Notas
+		lineageTag: e5c0fdc3-aaa1-5889-beda-bac58060c90a
+
+	measure 'Nota de umbral' = "confianza menor de 90 % o corregidos"
+		displayFolder: Notas
+		lineageTag: 15f3e42a-ed6a-5ec2-b85c-ad9b39ebb77a
+
+	measure 'Nota de páginas' = FORMAT ( AVERAGE ( Documentos[Páginas] ), "0.0" ) & " páginas en promedio"
+		displayFolder: Notas
+		lineageTag: c8750d82-e82c-55bb-9aee-392091b88eb9
+
+	measure 'Nota de confianza' = "declarada por el modelo y verificada con el texto"
+		displayFolder: Notas
+		lineageTag: 825bb2eb-742b-58a6-91bc-bb0da8990bc7
+
+	column 'ID documento'
+		dataType: string
+		isKey
+		isHidden
+		lineageTag: 9db44f99-2fe0-5f8b-ac16-e5df52aafb8b
+		summarizeBy: none
+		sourceColumn: ID documento
+
+	column 'ID expediente'
+		dataType: string
+		isHidden
+		lineageTag: 7abc0cbd-9299-5ebe-bfea-120d2767f646
+		summarizeBy: none
+		sourceColumn: ID expediente
+
+	column 'Tipo de documento'
+		dataType: string
+		lineageTag: e719ce43-6ac9-5f7a-8e0d-a7a5955b9f6a
+		summarizeBy: none
+		sourceColumn: Tipo de documento
+
+	/// PDF con texto, PDF escaneado o no procesable.
+	column Formato
+		dataType: string
+		lineageTag: e7b19362-b50f-5eb1-af7d-0419c9d9316c
+		summarizeBy: none
+		sourceColumn: Formato
+
+	column Páginas
+		dataType: int64
+		formatString: 0
+		lineageTag: ba621726-1048-53b5-aa7e-be043fddc389
+		summarizeBy: none
+		sourceColumn: Páginas
+
+	column 'Campos extraídos'
+		dataType: int64
+		formatString: 0
+		lineageTag: 03c39cd6-996c-5ea6-a287-f1bb87532f59
+		summarizeBy: none
+		sourceColumn: Campos extraídos
+
+	column 'Campos corregidos'
+		dataType: int64
+		formatString: 0
+		lineageTag: 837f39de-22ea-55e7-a4e8-d06be3a4c07a
+		summarizeBy: none
+		sourceColumn: Campos corregidos
+
+	column Confianza
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 0edb4bce-936a-54b2-ae2c-b2dec0af0cd2
+		summarizeBy: none
+		sourceColumn: Confianza
+
+	/// Tiene campos con confianza menor de 90 % o corregidos.
+	column 'Requiere revisión'
+		dataType: boolean
+		lineageTag: fa435243-12ae-576d-9a96-15ddb0dab63d
+		summarizeBy: none
+		sourceColumn: Requiere revisión
+
+	/// El analista cambió el tipo que asignó el clasificador.
+	column 'Tipo corregido'
+		dataType: boolean
+		lineageTag: 8a0e3311-38f3-578f-bd6f-e6235b31481b
+		summarizeBy: none
+		sourceColumn: Tipo corregido
+
+	column 'Segundos de extracción'
+		dataType: double
+		formatString: 0.0
+		lineageTag: 2b413384-5908-5e85-8958-edb229f4f0af
+		summarizeBy: none
+		sourceColumn: Segundos de extracción
+
+	/// Proveedor de IA que leyó el documento.
+	column Proveedor
+		dataType: string
+		lineageTag: 6e8e18b0-2439-5c1f-b44f-8a42cc540d4f
+		summarizeBy: none
+		sourceColumn: Proveedor
+
+	/// Lo leyó el proveedor de respaldo porque el principal falló.
+	column Respaldo
+		dataType: boolean
+		lineageTag: 709b0ee0-8e59-5f64-a797-0b5c24f1676b
+		summarizeBy: none
+		sourceColumn: Respaldo
+
+	partition Documentos = m
+		mode: import
+		source =
+				let
+				    Base = PostgreSQL.Database ( Servidor, BaseDatos ),
+				    Vista = Base{[ Schema = "bi", Item = "documentos" ]}[Data],
+				    Columnas = Table.SelectColumns ( Vista, { "ID documento", "ID expediente", "Tipo de documento", "Formato", "Páginas", "Campos extraídos", "Campos corregidos", "Confianza", "Requiere revisión", "Tipo corregido", "Segundos de extracción", "Proveedor", "Respaldo" } ),
+				    Tipos = Table.TransformColumnTypes (
+				        Columnas,
+				        {
+				            { "ID documento", type text },
+				            { "ID expediente", type text },
+				            { "Tipo de documento", type text },
+				            { "Formato", type text },
+				            { "Páginas", Int64.Type },
+				            { "Campos extraídos", Int64.Type },
+				            { "Campos corregidos", Int64.Type },
+				            { "Confianza", type number },
+				            { "Requiere revisión", type logical },
+				            { "Tipo corregido", type logical },
+				            { "Segundos de extracción", type number },
+				            { "Proveedor", type text },
+				            { "Respaldo", type logical }
+				        }
+				    )
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

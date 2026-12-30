@@ -1,0 +1,4 @@
+// Evaluación en línea por día: fundamentación y relevancia (1 a 5) y proporción de respuestas con citas (0 a 1).
+customMetrics
+| where name == "expediente.asistente.evaluacion"
+| summarize promedio = round(sum(valueSum) / sum(valueCount), 2) by bin(timestamp, 1d), metrica = tostring(customDimensions["metrica"])

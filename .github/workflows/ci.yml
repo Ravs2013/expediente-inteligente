@@ -1,0 +1,102 @@
+# Revisión completa: servicios de Python, web app, infraestructura, analítica e imágenes.
+name: Calidad
+
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calidad-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  python:
+    name: ${{ matrix.servicio }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        servicio: [backend, gateway, ingesta]
+    defaults:
+      run:
+        working-directory: src/${{ matrix.servicio }}
+    env:
+      UV_LOCKED: "1" # falla si uv.lock no corresponde a pyproject.toml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.11.32
+          working-directory: src/${{ matrix.servicio }}
+          enable-cache: true
+      - run: uv sync
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - name: Iniciar PostgreSQL y Azurite
+        if: matrix.servicio != 'ingesta'
+        run: docker compose up --detach --wait postgres azurite
+      - run: uv run pytest --cov
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+  infraestructura:
+    name: infraestructura y analítica
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Revisar las plantillas de Bicep
+        run: |
+          for plantilla in infra/*.bicep; do
+            echo "$plantilla"
+            bicep lint "$plantilla"
+          done
+      - name: Revisar el modelo y el reporte de Power BI
+        run: python3 analytics/powerbi/validar.py
+
+  imagenes:
+    name: imágenes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Construir las imágenes e iniciar la plataforma
+        run: docker compose up --build --detach --wait --wait-timeout 300
+      - name: Comprobar la API y la web app
+        run: |
+          curl --fail --silent --show-error http://localhost:8000/readyz
+          curl --fail --silent --show-error http://localhost:8000/ | grep --quiet "Expediente Inteligente"
+      - name: Construir la imagen de la ingesta
+        run: docker build src/ingesta
+      - name: Mostrar los registros
+        if: failure()
+        run: docker compose logs

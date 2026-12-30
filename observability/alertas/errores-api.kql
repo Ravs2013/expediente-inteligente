@@ -1,0 +1,5 @@
+// Más del 5 % de las solicitudes a la API termina en un error 5xx.
+requests
+| where cloud_RoleName == "expediente-api" and url has "/v1/"
+| summarize total = count(), errores = countif(toint(resultCode) >= 500)
+| where total > 20 and errores > 0.05 * total

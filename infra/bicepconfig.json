@@ -1,0 +1,27 @@
+{
+  "$schema": "https://aka.ms/bicep/config-schema",
+  "formatting": {
+    "width": 160
+  },
+  "analyzers": {
+    "core": {
+      "rules": {
+        "no-hardcoded-env-urls": { "level": "error" },
+        "no-hardcoded-location": { "level": "error" },
+        "no-unnecessary-dependson": { "level": "error" },
+        "no-unused-existing-resources": { "level": "error" },
+        "no-unused-imports": { "level": "error" },
+        "no-unused-params": { "level": "error" },
+        "no-unused-vars": { "level": "error" },
+        "outputs-should-not-contain-secrets": { "level": "error" },
+        "prefer-interpolation": { "level": "error" },
+        "secure-params-in-nested-deploy": { "level": "error" },
+        "secure-secrets-in-params": { "level": "error" },
+        "simplify-interpolation": { "level": "error" },
+        "use-parent-property": { "level": "error" },
+        "use-resource-symbol-reference": { "level": "error" },
+        "use-safe-access": { "level": "error" }
+      }
+    }
+  }
+}

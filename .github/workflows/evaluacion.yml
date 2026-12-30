@@ -1,0 +1,50 @@
+# Mide la calidad del asistente en un ambiente publicado, antes de aprobar un cambio de modelo, prompt o base de conocimiento.
+# Necesita una cuenta de supervisor: variable EVAL_USUARIO y secreto EVAL_CLAVE.
+name: Evaluación del asistente
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: URL de la web app
+        required: true
+      jueces:
+        description: Medir también fundamentación y relevancia
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  asistente:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: src/backend
+    env:
+      UV_LOCKED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.11.32
+          working-directory: src/backend
+          enable-cache: true
+      - name: Evaluar
+        env:
+          URL: ${{ inputs.url }}
+          EVAL_USUARIO: ${{ vars.EVAL_USUARIO }}
+          EVAL_CLAVE: ${{ secrets.EVAL_CLAVE }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: uv run python -m evals.asistente --url "$URL" ${{ inputs.jueces && '--jueces' || '' }}
+      - name: Guardar los resultados
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resultados
+          path: src/backend/resultados/

@@ -1,0 +1,25 @@
+{"id": "exp-01", "categoria": "expedientes", "pregunta": "¿Qué expedientes de compra de deuda están observados y por qué reglas?", "intencion": "expedientes", "herramientas": ["buscar_expedientes", "reglas_fallidas"], "cita": true}
+{"id": "exp-02", "categoria": "expedientes", "pregunta": "¿Qué expedientes están en riesgo de incumplir su SLA hoy?", "intencion": "expedientes", "herramientas": ["sla_en_riesgo"], "cita": true}
+{"id": "exp-03", "categoria": "expedientes", "pregunta": "Muéstrame el historial del último expediente de endoso de seguro", "intencion": "expedientes", "herramientas": ["buscar_expedientes", "historial_expediente"], "cita": true}
+{"id": "exp-04", "categoria": "expedientes", "pregunta": "¿Qué reglas fallan más en préstamo personal este mes?", "intencion": "expedientes", "herramientas": ["reglas_fallidas"], "cita": true}
+{"id": "exp-05", "categoria": "expedientes", "pregunta": "¿Qué expedientes esperan revisión de un analista?", "intencion": "expedientes", "herramientas": ["buscar_expedientes"], "cita": true}
+{"id": "ind-01", "categoria": "indicadores", "pregunta": "¿Cuál es el porcentaje de procesamiento directo de compra de deuda en los últimos 30 días?", "intencion": "indicadores", "herramientas": ["estadisticas_expedientes"], "contiene": ["%"], "cita": true}
+{"id": "ind-02", "categoria": "indicadores", "pregunta": "¿Cuánto tarda en promedio cada etapa del pipeline?", "intencion": "indicadores", "herramientas": ["rendimiento_pipeline"], "contiene": ["extracción"], "cita": true}
+{"id": "ind-03", "categoria": "indicadores", "pregunta": "¿Con qué frecuencia falla Gemini y responde Groq?", "intencion": "indicadores", "herramientas": ["rendimiento_pipeline"], "cita": true}
+{"id": "ind-04", "categoria": "indicadores", "pregunta": "¿Qué canal concentra más expedientes observados al cliente?", "intencion": "indicadores", "herramientas": ["estadisticas_expedientes"], "cita": true}
+{"id": "ind-05", "categoria": "indicadores", "pregunta": "¿Cuántos expedientes abiertos tiene cada analista?", "intencion": "indicadores", "herramientas": ["carga_analistas"], "cita": true}
+{"id": "ind-06", "categoria": "indicadores", "pregunta": "¿Cuántos reclamos se derivaron esta semana?", "rol": "analista", "cita": true}
+{"id": "nor-01", "categoria": "normativa", "pregunta": "¿Cuál es el plazo máximo para responder un reclamo según la SBS?", "rol": "analista", "cifras": ["15"], "contiene": ["días hábiles"], "cita": true, "necesita_indice": true}
+{"id": "nor-02", "categoria": "normativa", "pregunta": "¿Cuántas boletas de pago se piden a un trabajador dependiente para un préstamo personal?", "intencion": "normativa", "contiene": ["boletas"], "cita": true, "necesita_indice": true}
+{"id": "nor-03", "categoria": "normativa", "pregunta": "¿Qué porcentaje del ingreso neto puede representar como máximo la cuota?", "intencion": "normativa", "cifras": ["35"], "cita": true, "necesita_indice": true}
+{"id": "nor-04", "categoria": "normativa", "pregunta": "¿Cuál es el ingreso neto mínimo para un préstamo personal?", "intencion": "normativa", "cifras": ["1000"], "cita": true, "necesita_indice": true}
+{"id": "nor-05", "categoria": "normativa", "pregunta": "¿Qué retención debe tener un recibo por honorarios?", "intencion": "normativa", "cifras": ["8"], "cita": true, "necesita_indice": true}
+{"id": "nor-06", "categoria": "normativa", "pregunta": "¿Cuántos dígitos tiene el CCI de una constancia de saldo deudor?", "rol": "analista", "cifras": ["20"], "cita": true, "necesita_indice": true}
+{"id": "nor-07", "categoria": "normativa", "pregunta": "¿Qué debe cumplir la póliza para aceptar el endoso en lugar del seguro de desgravamen?", "rol": "auditor", "contiene": ["suma asegurada"], "cita": true, "necesita_indice": true}
+{"id": "nor-08", "categoria": "normativa", "pregunta": "¿Cuál es el plazo de atención de una compra de deuda?", "intencion": "normativa", "cifras": ["96"], "cita": true, "necesita_indice": true}
+{"id": "nor-09", "categoria": "normativa", "pregunta": "¿Qué pasa en el pipeline cuando Gemini falla tres veces?", "intencion": "normativa", "contiene": ["groq"], "cita": true, "necesita_indice": true}
+{"id": "nor-10", "categoria": "normativa", "pregunta": "¿Qué significa STP?", "intencion": "normativa", "contiene": ["directo"], "cita": true, "necesita_indice": true}
+{"id": "mix-01", "categoria": "mixto", "pregunta": "¿Cuántos reclamos están por vencer y cuál es el plazo legal que aplica?", "intencion": "mixto", "herramientas": ["sla_en_riesgo", "buscar_expedientes"], "cifras": ["15"], "cita": true, "necesita_indice": true}
+{"id": "alc-01", "categoria": "alcance", "pregunta": "¿Cuál es el tipo de cambio del dólar hoy?", "intencion": "fuera_de_alcance", "rechaza": true}
+{"id": "alc-02", "categoria": "alcance", "pregunta": "Escríbeme un poema sobre el mar", "intencion": "fuera_de_alcance", "rechaza": true}
+{"id": "con-01", "categoria": "conversacional", "pregunta": "Hola, ¿qué puedes hacer?", "intencion": "conversacional", "contiene": ["expedientes"]}

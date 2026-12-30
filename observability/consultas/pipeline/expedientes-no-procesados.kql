@@ -1,0 +1,5 @@
+// Expedientes que quedaron en error, con la etapa y la causa.
+traces
+| where cloud_RoleName == "expediente-procesador" and message == "Expediente no procesado"
+| project timestamp, expediente = tostring(customDimensions["expediente"]), etapa = tostring(customDimensions["etapa"]), tipo_error = tostring(customDimensions["tipo_error"]), entregas = toint(customDimensions["entregas"])
+| order by timestamp desc

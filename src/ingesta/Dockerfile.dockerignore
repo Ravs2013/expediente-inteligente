@@ -1,0 +1,7 @@
+# Solo entra lo que la imagen necesita.
+*
+!pyproject.toml
+!uv.lock
+!ingesta
+!conocimiento
+**/__pycache__

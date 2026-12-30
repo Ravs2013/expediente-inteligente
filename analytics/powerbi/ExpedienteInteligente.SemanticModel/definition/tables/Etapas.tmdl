@@ -1,0 +1,157 @@
+/// Un registro por ejecución de cada etapa del pipeline.
+table Etapas
+	lineageTag: 28c44269-b843-53d4-a6d7-7249e5e8845a
+
+	measure 'Ejecuciones de etapa' = COUNTROWS ( Etapas )
+		formatString: #,0
+		displayFolder: Pipeline
+		lineageTag: 0b83323e-971a-578d-ad00-11c876ecbb85
+
+	measure 'Duración media (s)' = AVERAGE ( Etapas[Duración (s)] )
+		formatString: #,0.0
+		displayFolder: Pipeline
+		lineageTag: 5f424b93-206e-50fc-9cbd-aea131000264
+
+	measure 'Duración p90 (s)' = IF ( [Ejecuciones de etapa] > 0, PERCENTILE.INC ( Etapas[Duración (s)], 0.9 ) )
+		formatString: #,0.0
+		displayFolder: Pipeline
+		lineageTag: 1c07c181-11e9-5b5a-9006-0da4a546c6c7
+
+	/// Tiempo de máquina, sin la espera en la cola ni la revisión humana.
+	measure 'Segundos de pipeline por expediente' = DIVIDE ( SUM ( Etapas[Duración (s)] ), DISTINCTCOUNT ( Etapas[ID expediente] ) )
+		formatString: #,0.0
+		displayFolder: Pipeline
+		lineageTag: 62b016bd-caf4-5b10-a0da-6e8515cdf52f
+
+	/// Clasificaciones y extracciones que resolvió el proveedor de respaldo.
+	measure '% lecturas con respaldo' =
+			VAR Lecturas = CALCULATETABLE ( Etapas, KEEPFILTERS ( Etapas[Etapa] IN { "Clasificación", "Extracción" } ) )
+			RETURN DIVIDE ( COUNTROWS ( FILTER ( Lecturas, Etapas[Respaldo] ) ), COUNTROWS ( Lecturas ) )
+		formatString: 0.0%
+		displayFolder: Pipeline
+		lineageTag: 5331135b-513b-54a9-8f43-5b6020f75e83
+
+	measure '% etapas con error' = DIVIDE ( CALCULATE ( [Ejecuciones de etapa], Etapas[Estado] = "Con error" ), [Ejecuciones de etapa] )
+		formatString: 0.0%
+		displayFolder: Pipeline
+		lineageTag: 5c1cb75b-9f8d-5ee9-8937-e3278472dd97
+
+	measure 'Nota de pipeline' = FORMAT ( DISTINCTCOUNT ( Etapas[ID expediente] ), "#,0" ) & " expedientes"
+		displayFolder: Notas
+		lineageTag: 5a395815-b37c-508b-a0b2-9d408e57cfe3
+
+	measure 'Nota de respaldo' = "clasificación y extracción"
+		displayFolder: Notas
+		lineageTag: bb6f30ed-2c97-57dd-b113-350f64ef3321
+
+	measure 'Nota de etapas' = FORMAT ( [Ejecuciones de etapa] + 0, "#,0" ) & " ejecuciones"
+		displayFolder: Notas
+		lineageTag: 9d68c08b-ece3-507c-b34b-60a28334a493
+
+	column 'ID etapa'
+		dataType: int64
+		isKey
+		isHidden
+		formatString: 0
+		lineageTag: 691af017-11a9-52dd-9aa9-d3ce7eeb1744
+		summarizeBy: none
+		sourceColumn: ID etapa
+
+	column 'ID expediente'
+		dataType: string
+		isHidden
+		lineageTag: 9febfc9b-b5b0-5c77-92db-65be5b37f5f3
+		summarizeBy: none
+		sourceColumn: ID expediente
+
+	column Fecha
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		lineageTag: 29cc306a-72b0-5bc9-837e-a24f3972ca85
+		summarizeBy: none
+		sourceColumn: Fecha
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Etapa
+		dataType: string
+		lineageTag: af20c97e-5ebc-51a4-9ccd-40401a13dbfb
+		summarizeBy: none
+		sourceColumn: Etapa
+		sortByColumn: 'Orden de la etapa'
+
+	column 'Orden de la etapa'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 20f300d5-66a8-5ef4-b833-0598bfb24925
+		summarizeBy: none
+		sourceColumn: Orden de la etapa
+
+	/// Correcta, Con observaciones, Con error o En curso.
+	column Estado
+		dataType: string
+		lineageTag: 9e41b661-ab0a-5e6e-8986-8f7ff8b931c2
+		summarizeBy: none
+		sourceColumn: Estado
+
+	column 'Duración (s)'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: fdaad742-9f23-5b17-bf01-e3445253ec56
+		summarizeBy: none
+		sourceColumn: Duración (s)
+
+	column Intento
+		dataType: int64
+		formatString: 0
+		lineageTag: 70b74fee-e9c5-501f-bd04-1551b77bfbf6
+		summarizeBy: none
+		sourceColumn: Intento
+
+	column Proveedor
+		dataType: string
+		lineageTag: 07513579-6fe7-5b22-9e50-b305ed956096
+		summarizeBy: none
+		sourceColumn: Proveedor
+
+	column Respaldo
+		dataType: boolean
+		lineageTag: 3dcab829-5001-557e-af5e-512e3ac52cad
+		summarizeBy: none
+		sourceColumn: Respaldo
+
+	column 'Tipo de error'
+		dataType: string
+		lineageTag: 171be561-9ebf-5acf-a95d-a478545b5e31
+		summarizeBy: none
+		sourceColumn: Tipo de error
+
+	partition Etapas = m
+		mode: import
+		source =
+				let
+				    Base = PostgreSQL.Database ( Servidor, BaseDatos ),
+				    Vista = Base{[ Schema = "bi", Item = "etapas" ]}[Data],
+				    Columnas = Table.SelectColumns ( Vista, { "ID etapa", "ID expediente", "Fecha", "Etapa", "Orden de la etapa", "Estado", "Duración (s)", "Intento", "Proveedor", "Respaldo", "Tipo de error" } ),
+				    Tipos = Table.TransformColumnTypes (
+				        Columnas,
+				        {
+				            { "ID etapa", Int64.Type },
+				            { "ID expediente", type text },
+				            { "Fecha", type date },
+				            { "Etapa", type text },
+				            { "Orden de la etapa", Int64.Type },
+				            { "Estado", type text },
+				            { "Duración (s)", type number },
+				            { "Intento", Int64.Type },
+				            { "Proveedor", type text },
+				            { "Respaldo", type logical },
+				            { "Tipo de error", type text }
+				        }
+				    )
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

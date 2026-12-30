@@ -1,0 +1,67 @@
+/// Consultas del asistente a las herramientas del gateway MCP.
+table Herramientas
+	lineageTag: edc84be5-bb06-5f41-bcab-8b8ed46fc48b
+
+	measure 'Llamadas a herramientas' = COUNTROWS ( Herramientas )
+		formatString: #,0
+		displayFolder: Asistente
+		lineageTag: fa066a5f-6679-5474-8ee5-206a588245e7
+
+	measure '% herramientas con error' = DIVIDE ( CALCULATE ( [Llamadas a herramientas], Herramientas[Estado] = "Con error" ), [Llamadas a herramientas] )
+		formatString: 0.0%
+		displayFolder: Asistente
+		lineageTag: ee49bf5c-d799-5cc2-98e3-f201b0cbe9ac
+
+	column 'ID turno'
+		dataType: string
+		isHidden
+		lineageTag: 32ae806f-121d-5d4c-867d-650235d9100d
+		summarizeBy: none
+		sourceColumn: ID turno
+
+	column Orden
+		dataType: int64
+		formatString: 0
+		lineageTag: f7656297-c4fb-5b12-9d61-b868fa564c17
+		summarizeBy: none
+		sourceColumn: Orden
+
+	column Herramienta
+		dataType: string
+		lineageTag: 6d6ef219-d99b-53a9-9aca-eb656f4e223b
+		summarizeBy: none
+		sourceColumn: Herramienta
+
+	column Estado
+		dataType: string
+		lineageTag: 39d9ec6e-80eb-5c25-ad65-606ba5327803
+		summarizeBy: none
+		sourceColumn: Estado
+
+	column 'Tipo de error'
+		dataType: string
+		lineageTag: 512ae778-c435-5457-8fde-2181aebb55ac
+		summarizeBy: none
+		sourceColumn: Tipo de error
+
+	partition Herramientas = m
+		mode: import
+		source =
+				let
+				    Base = PostgreSQL.Database ( Servidor, BaseDatos ),
+				    Vista = Base{[ Schema = "bi", Item = "herramientas" ]}[Data],
+				    Columnas = Table.SelectColumns ( Vista, { "ID turno", "Orden", "Herramienta", "Estado", "Tipo de error" } ),
+				    Tipos = Table.TransformColumnTypes (
+				        Columnas,
+				        {
+				            { "ID turno", type text },
+				            { "Orden", Int64.Type },
+				            { "Herramienta", type text },
+				            { "Estado", type text },
+				            { "Tipo de error", type text }
+				        }
+				    )
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

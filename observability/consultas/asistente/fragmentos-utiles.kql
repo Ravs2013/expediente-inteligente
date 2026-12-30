@@ -1,0 +1,4 @@
+// Fragmentos útiles por búsqueda. Un promedio que baja indica temas que la base de conocimiento no cubre.
+customMetrics
+| where name == "expediente.asistente.fragmentos"
+| summarize busquedas = sum(valueCount), promedio = round(sum(valueSum) / sum(valueCount), 2) by bin(timestamp, 1d)

@@ -1,0 +1,4 @@
+// Costo estimado por día, con los precios de app/modelos/precios.py. La factura real está en la consola de cada proveedor.
+customMetrics
+| where name == "expediente.asistente.costo_usd"
+| summarize usd = round(sum(valueSum), 4) by bin(timestamp, 1d)

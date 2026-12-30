@@ -1,0 +1,5 @@
+// Bloqueos muy por encima de lo habitual: posible intento de abuso del asistente.
+customMetrics
+| where name == "expediente.guardrails.bloqueos"
+| summarize bloqueos = sum(valueSum)
+| where bloqueos > 30

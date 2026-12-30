@@ -1,0 +1,5 @@
+// Fallas de los proveedores de IA por tipo de error, y cuántas se reintentaron.
+traces
+| where message == "Falló la llamada al proveedor"
+| summarize fallas = count(), reintentadas = countif(tobool(customDimensions["reintenta"])) by proveedor = tostring(customDimensions["proveedor"]), tipo_error = tostring(customDimensions["tipo_error"])
+| order by fallas desc

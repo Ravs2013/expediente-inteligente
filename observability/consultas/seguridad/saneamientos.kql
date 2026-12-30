@@ -1,0 +1,4 @@
+// Correcciones a las respuestas antes de mostrarlas: datos personales, enlaces o imágenes retirados.
+customMetrics
+| where name == "expediente.guardrails.saneamientos"
+| summarize correcciones = sum(valueSum) by bin(timestamp, 1d), evento = tostring(customDimensions["evento"])

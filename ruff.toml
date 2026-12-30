@@ -1,0 +1,24 @@
+# Estilo y reglas comunes de los servicios de Python.
+line-length = 160
+target-version = "py312"
+extend-exclude = [".venv"]
+
+[lint]
+select = ["ASYNC", "B", "C4", "C90", "E", "F", "I", "N", "PIE", "PT", "RET", "RUF", "S", "SIM", "UP", "W"]
+ignore = [
+    "N818",   # las excepciones llevan nombres en español
+    "RUF001", # el español usa caracteres que Ruff considera ambiguos
+    "RUF002",
+    "RUF003",
+    "S101",   # assert para estrechar tipos y en las pruebas
+    "S608",   # las consultas solo interpolan nombres fijos; los valores van como parámetros
+]
+
+[lint.mccabe]
+max-complexity = 12
+
+[lint.per-file-ignores]
+"**/tests/**" = ["S105", "S106", "S107", "S603"] # credenciales de prueba y procesos propios
+
+[format]
+docstring-code-format = true

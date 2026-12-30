@@ -1,0 +1,4 @@
+// En qué se va el tiempo: llamadas salientes de cada servicio por destino.
+dependencies
+| summarize llamadas = count(), fallas = countif(success == false), p95_ms = round(percentile(duration, 95)) by cloud_RoleName, target
+| order by llamadas desc

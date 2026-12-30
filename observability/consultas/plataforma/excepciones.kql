@@ -1,0 +1,4 @@
+// Excepciones más frecuentes. Con operation_Id se abre la traza completa de un caso.
+exceptions
+| summarize veces = count(), ultima = max(timestamp), operation_Id = take_any(operation_Id) by cloud_RoleName, type, outerMessage
+| order by veces desc

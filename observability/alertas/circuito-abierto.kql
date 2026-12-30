@@ -1,0 +1,4 @@
+// Un proveedor de IA quedó en pausa: clave rechazada, cuota agotada o caída.
+traces
+| where message == "Circuito abierto"
+| summarize aperturas = count() by proveedor = tostring(customDimensions["proveedor"]), tipo_error = tostring(customDimensions["tipo_error"])

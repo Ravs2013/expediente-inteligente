@@ -1,0 +1,35 @@
+relationship a97c5e7b-0911-5f73-af66-cf7616fa59be
+	fromColumn: Expedientes.Fecha
+	toColumn: Calendario.Fecha
+
+relationship cb5b8f6c-8ee5-599e-9919-1bcac4f1f6e5
+	fromColumn: Expedientes.Proceso
+	toColumn: Procesos.Proceso
+
+relationship 021311f4-362d-52ed-b70b-7a268606f681
+	fromColumn: Documentos.'ID expediente'
+	toColumn: Expedientes.'ID expediente'
+
+relationship b9cdf6a9-be69-58ad-b70e-a8d0b0c92984
+	fromColumn: Etapas.'ID expediente'
+	toColumn: Expedientes.'ID expediente'
+
+relationship a1285b86-ad1d-59b3-b478-d4dfcbce700e
+	fromColumn: Campos.'ID documento'
+	toColumn: Documentos.'ID documento'
+
+relationship fbffafda-3b21-5a0d-ba9c-36a87b5b6fa4
+	fromColumn: Llamadas.Fecha
+	toColumn: Calendario.Fecha
+
+relationship 6f5f7dca-a137-52c0-a09b-dc44214c3984
+	fromColumn: Turnos.Fecha
+	toColumn: Calendario.Fecha
+
+relationship c147e425-a370-5270-aa09-534e99363e3d
+	fromColumn: Herramientas.'ID turno'
+	toColumn: Turnos.'ID turno'
+
+relationship ba3e1a03-764f-5448-877c-9d4a4915eaf8
+	fromColumn: Valoraciones.'ID turno'
+	toColumn: Turnos.'ID turno'

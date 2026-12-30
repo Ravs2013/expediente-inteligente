@@ -1,0 +1,4 @@
+// Valoraciones de los usuarios.
+customMetrics
+| where name == "expediente.asistente.valoraciones"
+| summarize total = sum(valueSum) by valoracion = iff(tostring(customDimensions["valor"]) == "1", "Útil", "No útil")

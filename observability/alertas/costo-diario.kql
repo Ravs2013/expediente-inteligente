@@ -1,0 +1,5 @@
+// El costo estimado de los modelos del asistente supera los 15 USD en 24 horas.
+customMetrics
+| where name == "expediente.asistente.costo_usd"
+| summarize usd = sum(valueSum)
+| where usd > 15

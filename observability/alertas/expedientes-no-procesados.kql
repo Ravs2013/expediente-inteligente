@@ -1,0 +1,3 @@
+// Hay expedientes que agotaron sus reintentos o fallaron por una causa que no se resuelve reintentando.
+traces
+| where cloud_RoleName == "expediente-procesador" and message == "Expediente no procesado"

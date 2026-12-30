@@ -1,0 +1,5 @@
+// Herramientas que el gateway negó por el rol del usuario. Muchas en poco tiempo pueden indicar exploración de permisos.
+traces
+| where cloud_RoleName == "expediente-gateway" and tostring(customDimensions["evento"]) == "acceso_denegado"
+| summarize denegaciones = count() by bin(timestamp, 1h), usuario = tostring(customDimensions["usuario"]), rol = tostring(customDimensions["rol"]), herramienta = tostring(customDimensions["herramienta"])
+| order by denegaciones desc

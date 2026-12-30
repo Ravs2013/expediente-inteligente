@@ -1,0 +1,194 @@
+/// Un registro por intento de llamada a un proveedor de IA, del pipeline y del asistente.
+table Llamadas
+	lineageTag: 5eb46f4d-a6c7-5557-a4d0-563a0ea3346c
+
+	/// Cada reintento cuenta como una llamada.
+	measure 'Llamadas a modelos' = COUNTROWS ( Llamadas )
+		formatString: #,0
+		displayFolder: Proveedores
+		lineageTag: 7600bb2f-59a7-51bc-9fd2-0332e59f2a22
+
+	/// Con error u omitidas.
+	measure 'Llamadas fallidas' = CALCULATE ( [Llamadas a modelos], KEEPFILTERS ( Llamadas[Resultado] <> "Correcta" ) )
+		formatString: #,0
+		displayFolder: Proveedores
+		lineageTag: ed9223e9-4f21-5735-a358-2d69a824322a
+
+	measure '% llamadas correctas' = DIVIDE ( CALCULATE ( [Llamadas a modelos], KEEPFILTERS ( Llamadas[Resultado] = "Correcta" ) ), [Llamadas a modelos] )
+		formatString: 0.0%
+		displayFolder: Proveedores
+		lineageTag: f835e93d-26d3-5d7c-b239-abd667671593
+
+	measure Reintentos = CALCULATE ( [Llamadas a modelos], Llamadas[Intento] > 1 )
+		formatString: #,0
+		displayFolder: Proveedores
+		lineageTag: 3ed81166-42ac-5c53-a313-e2b1ef06a30d
+
+	measure 'Latencia media (ms)' = CALCULATE ( AVERAGE ( Llamadas[Duración (ms)] ), Llamadas[Resultado] = "Correcta" )
+		formatString: #,0
+		displayFolder: Proveedores
+		lineageTag: cad574a2-055d-5397-9e26-7cc07197db5d
+
+	measure 'Latencia p95 (ms)' =
+			VAR Correctas = CALCULATETABLE ( Llamadas, KEEPFILTERS ( Llamadas[Resultado] = "Correcta" ) )
+			RETURN IF ( NOT ISEMPTY ( Correctas ), PERCENTILEX.INC ( Correctas, Llamadas[Duración (ms)], 0.95 ) )
+		formatString: #,0
+		displayFolder: Proveedores
+		lineageTag: e7ad7529-cd4e-5666-a989-55a1fcf74bbb
+
+	measure Tokens = SUM ( Llamadas[Tokens de entrada] ) + SUM ( Llamadas[Tokens de salida] )
+		formatString: #,0
+		displayFolder: Proveedores
+		lineageTag: ffe909a1-98e2-51fb-9c2b-61cbc46a6731
+
+	measure 'Espera por reintentos (s)' = DIVIDE ( SUM ( Llamadas[Espera (ms)] ), 1000 )
+		formatString: #,0.0
+		displayFolder: Proveedores
+		lineageTag: e1c4c4ed-e2da-5cd8-8248-10a5dbf3272b
+
+	measure 'Nota de llamadas' = FORMAT ( [Llamadas fallidas] + 0, "#,0" ) & " fallidas, " & FORMAT ( [Reintentos] + 0, "#,0" ) & " reintentos"
+		displayFolder: Notas
+		lineageTag: a0bc27e1-8402-58ab-a6f2-6986e205a45f
+
+	measure 'Nota de latencia' = "p95: " & FORMAT ( DIVIDE ( [Latencia p95 (ms)], 1000 ), "0.0" ) & " s"
+		displayFolder: Notas
+		lineageTag: dd22a0aa-1140-5dd8-9fd5-564d729a8535
+
+	column 'ID llamada'
+		dataType: int64
+		isKey
+		isHidden
+		formatString: 0
+		lineageTag: 8aa1bc19-f41a-5b6f-a7e0-d15387e1726f
+		summarizeBy: none
+		sourceColumn: ID llamada
+
+	column Fecha
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		lineageTag: 7919ad6b-e3e4-553e-b530-0b0f2ec2f0c8
+		summarizeBy: none
+		sourceColumn: Fecha
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Hora
+		dataType: int64
+		formatString: 0
+		lineageTag: 4e5db979-0f83-518d-8d76-7b81a6df9f25
+		summarizeBy: none
+		sourceColumn: Hora
+
+	/// Pipeline documental, Asistente IA o Evaluación.
+	column Origen
+		dataType: string
+		lineageTag: fa085ec5-f99f-5f5b-a6b4-ba31c82a02b7
+		summarizeBy: none
+		sourceColumn: Origen
+
+	column Operación
+		dataType: string
+		lineageTag: fc5587e3-d9b2-5a7c-9c40-fcfe65f7e9b6
+		summarizeBy: none
+		sourceColumn: Operación
+
+	column Proveedor
+		dataType: string
+		lineageTag: c66c6b00-9142-58a5-88ba-f9048b61b251
+		summarizeBy: none
+		sourceColumn: Proveedor
+
+	column Modelo
+		dataType: string
+		lineageTag: 3ccd5226-0c6c-54f8-a769-2d8f68373643
+		summarizeBy: none
+		sourceColumn: Modelo
+
+	column Intento
+		dataType: int64
+		formatString: 0
+		lineageTag: e76955db-14f3-5f45-bde6-a70174296456
+		summarizeBy: none
+		sourceColumn: Intento
+
+	/// Correcta, Con error u Omitida (proveedor en pausa o sin clave).
+	column Resultado
+		dataType: string
+		lineageTag: 038d7746-965f-50f6-bed1-329efdff2557
+		summarizeBy: none
+		sourceColumn: Resultado
+
+	column 'Tipo de error'
+		dataType: string
+		lineageTag: 879e94a8-ff82-585e-9dae-a6175bda5f9d
+		summarizeBy: none
+		sourceColumn: Tipo de error
+
+	column 'Estado HTTP'
+		dataType: int64
+		formatString: 0
+		lineageTag: 7c2f84f0-593b-545a-89f4-a6468ab7a29d
+		summarizeBy: none
+		sourceColumn: Estado HTTP
+
+	column 'Duración (ms)'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 7fc9fc62-823f-5ef7-a503-82c3748e6a98
+		summarizeBy: none
+		sourceColumn: Duración (ms)
+
+	/// Pausa antes del siguiente intento.
+	column 'Espera (ms)'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 116556b8-b0bb-5ff7-afa6-d4b42e585b32
+		summarizeBy: none
+		sourceColumn: Espera (ms)
+
+	column 'Tokens de entrada'
+		dataType: int64
+		formatString: #,0
+		lineageTag: b2353cfb-e349-5bf5-a622-f16ad19bf2cd
+		summarizeBy: none
+		sourceColumn: Tokens de entrada
+
+	column 'Tokens de salida'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 7d400767-db60-5a22-bab8-d797456ed658
+		summarizeBy: none
+		sourceColumn: Tokens de salida
+
+	partition Llamadas = m
+		mode: import
+		source =
+				let
+				    Base = PostgreSQL.Database ( Servidor, BaseDatos ),
+				    Vista = Base{[ Schema = "bi", Item = "llamadas_modelo" ]}[Data],
+				    Columnas = Table.SelectColumns ( Vista, { "ID llamada", "Fecha", "Hora", "Origen", "Operación", "Proveedor", "Modelo", "Intento", "Resultado", "Tipo de error", "Estado HTTP", "Duración (ms)", "Espera (ms)", "Tokens de entrada", "Tokens de salida" } ),
+				    Tipos = Table.TransformColumnTypes (
+				        Columnas,
+				        {
+				            { "ID llamada", Int64.Type },
+				            { "Fecha", type date },
+				            { "Hora", Int64.Type },
+				            { "Origen", type text },
+				            { "Operación", type text },
+				            { "Proveedor", type text },
+				            { "Modelo", type text },
+				            { "Intento", Int64.Type },
+				            { "Resultado", type text },
+				            { "Tipo de error", type text },
+				            { "Estado HTTP", Int64.Type },
+				            { "Duración (ms)", Int64.Type },
+				            { "Espera (ms)", Int64.Type },
+				            { "Tokens de entrada", Int64.Type },
+				            { "Tokens de salida", Int64.Type }
+				        }
+				    )
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

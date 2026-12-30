@@ -1,0 +1,5 @@
+// La evaluación en línea califica las respuestas con menos de 3.5 sobre 5 en fundamentación.
+customMetrics
+| where name == "expediente.asistente.evaluacion" and tostring(customDimensions["metrica"]) == "groundedness"
+| summarize promedio = sum(valueSum) / sum(valueCount), turnos = sum(valueCount)
+| where turnos >= 10 and promedio < 3.5

@@ -1,0 +1,5 @@
+// Las respuestas del asistente superan los 25 segundos en promedio.
+customMetrics
+| where name == "expediente.asistente.latencia_ms"
+| summarize promedio_ms = sum(valueSum) / sum(valueCount), turnos = sum(valueCount)
+| where turnos > 10 and promedio_ms > 25000

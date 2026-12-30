@@ -1,0 +1,5 @@
+// Bloqueos por motivo y etapa: entrada (detectores de inyección), router (política) y rag (inyección en documentos).
+customMetrics
+| where name == "expediente.guardrails.bloqueos"
+| summarize bloqueos = sum(valueSum) by motivo = tostring(customDimensions["motivo"]), etapa = tostring(customDimensions["etapa"])
+| order by bloqueos desc

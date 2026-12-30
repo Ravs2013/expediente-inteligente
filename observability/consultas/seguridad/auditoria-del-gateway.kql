@@ -1,0 +1,5 @@
+// Qué consultó cada usuario (seudónimo) por el gateway MCP y con qué resultado.
+traces
+| where cloud_RoleName == "expediente-gateway" and tostring(customDimensions["evento"]) == "llamada_herramienta"
+| summarize consultas = count(), errores = countif(tostring(customDimensions["resultado"]) != "ok") by usuario = tostring(customDimensions["usuario"]), herramienta = tostring(customDimensions["herramienta"])
+| order by consultas desc

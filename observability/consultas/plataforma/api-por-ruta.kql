@@ -1,0 +1,5 @@
+// Solicitudes, errores y latencia de la API por ruta.
+requests
+| where cloud_RoleName == "expediente-api" and url has "/v1/"
+| summarize solicitudes = count(), errores = countif(toint(resultCode) >= 500), p50_ms = round(percentile(duration, 50)), p95_ms = round(percentile(duration, 95)) by name
+| order by solicitudes desc

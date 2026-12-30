@@ -1,0 +1,5 @@
+// El gateway MCP no logra consultar PostgreSQL.
+traces
+| where cloud_RoleName == "expediente-gateway" and message == "La consulta falló"
+| summarize fallas = count()
+| where fallas > 10

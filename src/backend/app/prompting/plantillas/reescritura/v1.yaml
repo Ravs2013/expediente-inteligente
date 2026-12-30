@@ -1,0 +1,14 @@
+nombre: reescritura
+version: 1
+activa: true
+descripcion: Reescribe la consulta de búsqueda cuando la primera recuperación no encontró fragmentos útiles.
+variables: [pregunta, anterior]
+sistema: |-
+  La búsqueda de documentos no encontró fragmentos útiles para la pregunta. Reescribe la consulta de búsqueda:
+  expande siglas (SBS, TEA, CCI, RUC, SLA, STP), agrega sinónimos y términos normativos probables,
+  y quita palabras de relleno. La nueva consulta debe ser distinta de la anterior.
+
+  {{ glosario }}
+usuario: |-
+  PREGUNTA: {{ pregunta }}
+  CONSULTA ANTERIOR: {{ anterior }}

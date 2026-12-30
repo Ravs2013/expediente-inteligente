@@ -1,0 +1,68 @@
+/// Un registro por campo extraído de cada documento.
+table Campos
+	lineageTag: 2b6be5e6-7530-5b6b-ba65-124c2bd4ec1f
+
+	measure 'Campos evaluados' = COUNTROWS ( Campos )
+		formatString: #,0
+		displayFolder: Calidad
+		lineageTag: aefe9711-8bfc-5f7d-a1f4-9539f0cfbebd
+
+	/// Campos que el analista no corrigió.
+	measure 'Exactitud por campo' = DIVIDE ( CALCULATE ( [Campos evaluados], Campos[Corregido] = FALSE () ), [Campos evaluados] )
+		formatString: 0.0%
+		displayFolder: Calidad
+		lineageTag: 91959ef6-8309-5e59-82d4-8c534c05f553
+
+	column 'ID documento'
+		dataType: string
+		isHidden
+		lineageTag: c40f04ff-cd80-53fd-801f-02c046ea7f10
+		summarizeBy: none
+		sourceColumn: ID documento
+
+	column Campo
+		dataType: string
+		lineageTag: ca951a24-3912-5d72-8f27-1cde358a837c
+		summarizeBy: none
+		sourceColumn: Campo
+
+	column 'Campo y documento'
+		dataType: string
+		lineageTag: 0470d0e3-0363-5317-9db6-6863ad5f7544
+		summarizeBy: none
+		sourceColumn: Campo y documento
+
+	column 'Confianza del campo'
+		dataType: double
+		formatString: 0.0%
+		lineageTag: af54e860-a8a6-50c8-91b5-5ab3ed542ef5
+		summarizeBy: none
+		sourceColumn: Confianza del campo
+
+	column Corregido
+		dataType: boolean
+		lineageTag: 2c737ba1-ac46-5a81-93fe-ec965a5b7389
+		summarizeBy: none
+		sourceColumn: Corregido
+
+	partition Campos = m
+		mode: import
+		source =
+				let
+				    Base = PostgreSQL.Database ( Servidor, BaseDatos ),
+				    Vista = Base{[ Schema = "bi", Item = "campos" ]}[Data],
+				    Columnas = Table.SelectColumns ( Vista, { "ID documento", "Campo", "Campo y documento", "Confianza del campo", "Corregido" } ),
+				    Tipos = Table.TransformColumnTypes (
+				        Columnas,
+				        {
+				            { "ID documento", type text },
+				            { "Campo", type text },
+				            { "Campo y documento", type text },
+				            { "Confianza del campo", type number },
+				            { "Corregido", type logical }
+				        }
+				    )
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

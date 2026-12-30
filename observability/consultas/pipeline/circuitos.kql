@@ -1,0 +1,5 @@
+// Pausas y recuperaciones de cada proveedor de IA.
+traces
+| where message in ("Circuito abierto", "Circuito cerrado: el proveedor se recuperó")
+| project timestamp, cloud_RoleName, message, proveedor = tostring(customDimensions["proveedor"]), tipo_error = tostring(customDimensions["tipo_error"]), pausa_s = toint(customDimensions["segundos"])
+| order by timestamp desc

@@ -1,0 +1,244 @@
+/// Un registro por pregunta al asistente, sin el texto de la conversación.
+table Turnos
+	lineageTag: 805ae1fe-c41d-51ce-b177-ec46ca57493e
+
+	measure 'Preguntas al asistente' = COUNTROWS ( Turnos )
+		formatString: #,0
+		displayFolder: Asistente
+		lineageTag: f243878d-3dda-5dc4-b47b-042cfd6bc805
+
+	measure 'Latencia mediana (s)' = DIVIDE ( MEDIAN ( Turnos[Latencia (ms)] ), 1000 )
+		formatString: 0.0
+		displayFolder: Asistente
+		lineageTag: 273d9d5b-90ca-5d5e-a43c-cc1b4fcc6e81
+
+	measure 'Latencia p95 (s)' = IF ( [Preguntas al asistente] > 0, DIVIDE ( PERCENTILE.INC ( Turnos[Latencia (ms)], 0.95 ), 1000 ) )
+		formatString: 0.0
+		displayFolder: Asistente
+		lineageTag: 6cd25da9-d8f4-5121-8995-e885a5545e7e
+
+	/// Muestra que calificó la evaluación en línea.
+	measure 'Turnos evaluados' = CALCULATE ( [Preguntas al asistente], NOT ISBLANK ( Turnos[Fundamentación] ) )
+		formatString: #,0
+		displayFolder: Asistente
+		lineageTag: f403905b-2cd0-5068-a470-6d41d0970c18
+
+	/// Respuestas evaluadas cuyo contenido está respaldado por sus fuentes.
+	measure '% respuestas fundamentadas' = DIVIDE ( CALCULATE ( [Preguntas al asistente], Turnos[Fundamentada] = TRUE () ), [Turnos evaluados] )
+		formatString: 0%
+		displayFolder: Asistente
+		lineageTag: 98c934d9-bcbd-5d27-bbca-98642f89ac62
+
+	/// De 1 a 5.
+	measure 'Fundamentación promedio' = AVERAGE ( Turnos[Fundamentación] )
+		formatString: 0.0
+		displayFolder: Asistente
+		lineageTag: 7bf3909c-056c-5f95-b466-c229d26456dd
+
+	/// De 1 a 5.
+	measure 'Relevancia promedio' = AVERAGE ( Turnos[Relevancia] )
+		formatString: 0.0
+		displayFolder: Asistente
+		lineageTag: 3ba29592-2e43-5ae8-9e26-107526e5a182
+
+	/// Detenidas por los guardrails o por la política de uso.
+	measure '% preguntas bloqueadas' = DIVIDE ( CALCULATE ( [Preguntas al asistente], Turnos[Bloqueado] = TRUE () ), [Preguntas al asistente] )
+		formatString: 0.0%
+		displayFolder: Asistente
+		lineageTag: b8306bb2-745e-56f6-aa1f-f76c6991ecc0
+
+	/// Redactadas por el proveedor de respaldo.
+	measure '% respuestas con respaldo' = DIVIDE ( CALCULATE ( [Preguntas al asistente], Turnos[Respaldo] = TRUE () ), [Preguntas al asistente] )
+		formatString: 0.0%
+		displayFolder: Asistente
+		lineageTag: 1d0a69d3-82ca-50ca-a73e-ef76c68a9e6f
+
+	measure 'Costo de modelos (USD)' = SUM ( Turnos[Costo (USD)] )
+		formatString: $#,0.00
+		displayFolder: Asistente
+		lineageTag: cf58f873-5461-5445-93c3-2cdcff3c0a95
+
+	measure 'Costo por pregunta (USD)' = DIVIDE ( [Costo de modelos (USD)], [Preguntas al asistente] )
+		formatString: $#,0.0000
+		displayFolder: Asistente
+		lineageTag: aa2ad4be-ea8a-59e5-afcf-bfb8a345ba30
+
+	measure 'Citas por respuesta' = AVERAGE ( Turnos[Citas] )
+		formatString: 0.0
+		displayFolder: Asistente
+		lineageTag: 31e3342d-c8b8-5bc2-97f3-5a7464896549
+
+	measure 'Nota de preguntas' = FORMAT ( [Citas por respuesta], "0.0" ) & " citas por respuesta"
+		displayFolder: Notas
+		lineageTag: 92c334c1-36b9-5bdc-8f16-a0f955704830
+
+	measure 'Nota de latencia del asistente' = "p95: " & FORMAT ( [Latencia p95 (s)], "0.0" ) & " s"
+		displayFolder: Notas
+		lineageTag: 10017ecc-eefc-5282-81f7-dd6828b1d505
+
+	measure 'Nota de fundamentación' = FORMAT ( [Turnos evaluados] + 0, "#,0" ) & " respuestas evaluadas"
+		displayFolder: Notas
+		lineageTag: c961de45-db2a-5be1-87b3-2ba1a947b91a
+
+	measure 'Nota de bloqueos' = "guardrails y política de uso"
+		displayFolder: Notas
+		lineageTag: ca49803b-079d-5885-8637-357e4eee96f7
+
+	measure 'Nota de costo' = FORMAT ( [Costo por pregunta (USD)], "$#,0.0000" ) & " por pregunta"
+		displayFolder: Notas
+		lineageTag: 1dec68a9-9190-5cbf-8316-72dd37a1092d
+
+	column 'ID turno'
+		dataType: string
+		isKey
+		isHidden
+		lineageTag: 27e60610-bdcf-5952-86bc-d2b026d34b9c
+		summarizeBy: none
+		sourceColumn: ID turno
+
+	column Fecha
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		lineageTag: e685a917-cb75-5d58-80ec-49d3441a62e5
+		summarizeBy: none
+		sourceColumn: Fecha
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Hora
+		dataType: int64
+		formatString: 0
+		lineageTag: b630f7bc-4e55-51fc-abe5-d43f847401be
+		summarizeBy: none
+		sourceColumn: Hora
+
+	column Rol
+		dataType: string
+		lineageTag: 22665642-58f7-5e47-933f-a4a03a36a866
+		summarizeBy: none
+		sourceColumn: Rol
+
+	/// Clasificación del router.
+	column Intención
+		dataType: string
+		lineageTag: 68b57b06-9080-5676-ac85-bcfe976c3699
+		summarizeBy: none
+		sourceColumn: Intención
+
+	column 'Latencia (ms)'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 5057b0e6-0f68-567a-829d-9c3ed70a29ed
+		summarizeBy: none
+		sourceColumn: Latencia (ms)
+
+	column 'Tokens de entrada'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 341f449f-a7d0-5395-aec9-dad58e2f7336
+		summarizeBy: none
+		sourceColumn: Tokens de entrada
+
+	column 'Tokens de salida'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 4f15a8c6-57b3-5b86-acd0-a09ddd987234
+		summarizeBy: none
+		sourceColumn: Tokens de salida
+
+	/// Estimación con los precios de lista de cada modelo.
+	column 'Costo (USD)'
+		dataType: double
+		formatString: $#,0.0000
+		lineageTag: 96dc81be-5bfa-5feb-abeb-c45d7442ee29
+		summarizeBy: none
+		sourceColumn: Costo (USD)
+
+	column Citas
+		dataType: int64
+		formatString: 0
+		lineageTag: fd145a4b-cfbf-5e0a-bc14-ed8ce4f53e20
+		summarizeBy: none
+		sourceColumn: Citas
+
+	column Bloqueado
+		dataType: boolean
+		lineageTag: 1ce2f11b-6e14-56ef-80ad-b56e42fe3b3c
+		summarizeBy: none
+		sourceColumn: Bloqueado
+
+	column 'Motivo de bloqueo'
+		dataType: string
+		lineageTag: 66514a4d-94c8-5da5-ab54-ee9bb65b6e79
+		summarizeBy: none
+		sourceColumn: Motivo de bloqueo
+
+	/// Puntaje de 1 a 5 de la evaluación en línea; vacío si el turno no se evaluó.
+	column Fundamentación
+		dataType: double
+		formatString: 0.0
+		lineageTag: 13564474-54cf-5898-94a2-1a83177c025e
+		summarizeBy: none
+		sourceColumn: Fundamentación
+
+	/// Puntaje de 1 a 5 de la evaluación en línea.
+	column Relevancia
+		dataType: double
+		formatString: 0.0
+		lineageTag: 8fd7ae41-5330-577c-9676-c993eba8168d
+		summarizeBy: none
+		sourceColumn: Relevancia
+
+	column Fundamentada
+		dataType: boolean
+		lineageTag: 2322d326-24ae-5675-b26a-6e3c0ddf2c9a
+		summarizeBy: none
+		sourceColumn: Fundamentada
+
+	/// Proveedor que redactó la respuesta.
+	column Proveedor
+		dataType: string
+		lineageTag: 66eaff07-65c2-5266-931f-f8a38d176d41
+		summarizeBy: none
+		sourceColumn: Proveedor
+
+	column Respaldo
+		dataType: boolean
+		lineageTag: e64c985c-99e9-5e05-8806-775c6b48f81a
+		summarizeBy: none
+		sourceColumn: Respaldo
+
+	partition Turnos = m
+		mode: import
+		source =
+				let
+				    Base = PostgreSQL.Database ( Servidor, BaseDatos ),
+				    Vista = Base{[ Schema = "bi", Item = "turnos" ]}[Data],
+				    Columnas = Table.SelectColumns ( Vista, { "ID turno", "Fecha", "Hora", "Rol", "Intención", "Latencia (ms)", "Tokens de entrada", "Tokens de salida", "Costo (USD)", "Citas", "Bloqueado", "Motivo de bloqueo", "Fundamentación", "Relevancia", "Fundamentada", "Proveedor", "Respaldo" } ),
+				    Tipos = Table.TransformColumnTypes (
+				        Columnas,
+				        {
+				            { "ID turno", type text },
+				            { "Fecha", type date },
+				            { "Hora", Int64.Type },
+				            { "Rol", type text },
+				            { "Intención", type text },
+				            { "Latencia (ms)", Int64.Type },
+				            { "Tokens de entrada", Int64.Type },
+				            { "Tokens de salida", Int64.Type },
+				            { "Costo (USD)", type number },
+				            { "Citas", Int64.Type },
+				            { "Bloqueado", type logical },
+				            { "Motivo de bloqueo", type text },
+				            { "Fundamentación", type number },
+				            { "Relevancia", type number },
+				            { "Fundamentada", type logical },
+				            { "Proveedor", type text },
+				            { "Respaldo", type logical }
+				        }
+				    )
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,81 @@
+# Publica en Azure cada cambio de la rama principal que pasa la revisión de calidad.
+#
+# «azd pipeline config» crea lo que necesita: una identidad administrada con credencial federada (sin contraseñas), las variables
+# del ambiente y los secretos. Mientras no exista esa configuración, el despliegue se omite.
+name: Publicación
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicacion
+  cancel-in-progress: false
+
+jobs:
+  calidad:
+    uses: ./.github/workflows/ci.yml
+
+  azure:
+    needs: calidad
+    if: vars.AZURE_CLIENT_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write # credencial federada
+    env:
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      AZURE_ENV_NAME: ${{ vars.AZURE_ENV_NAME }}
+      AZURE_LOCATION: ${{ vars.AZURE_LOCATION }}
+      # Plataforma (infra/main.parameters.json)
+      ENTORNO: ${{ vars.ENTORNO || 'dev' }}
+      POSTGRES_LOCATION: ${{ vars.POSTGRES_LOCATION }}
+      SEARCH_LOCATION: ${{ vars.SEARCH_LOCATION }}
+      CORREOS_DE_ALERTA: ${{ vars.CORREOS_DE_ALERTA }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      JWT_SIGNING_KEY: ${{ secrets.JWT_SIGNING_KEY }}
+      SAL_SEUDONIMOS: ${{ secrets.SAL_SEUDONIMOS }}
+      GATEWAY_API_KEY: ${{ secrets.GATEWAY_API_KEY }}
+      SUPERVISOR_INICIAL_CLAVE: ${{ secrets.SUPERVISOR_INICIAL_CLAVE }}
+      # Servicios (infra/*.bicepparam)
+      REPLICAS_MINIMAS: ${{ vars.REPLICAS_MINIMAS || '0' }}
+      LECTORES_BI: ${{ vars.LECTORES_BI }}
+      BACKEND_AJUSTES: ${{ vars.BACKEND_AJUSTES || '{}' }}
+    steps:
+      - name: Comprobar los secretos # sin ellos, azd generaría valores nuevos en cada publicación
+        run: |
+          for nombre in GEMINI_API_KEY GROQ_API_KEY JWT_SIGNING_KEY SAL_SEUDONIMOS GATEWAY_API_KEY SUPERVISOR_INICIAL_CLAVE; do
+            if [ -z "${!nombre}" ]; then
+              echo "::error::Falta el secreto $nombre. Ejecuta «azd pipeline config»."
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Azure/setup-azd@413f112a14d9b57e38ed09d704c451124cd4ff08 # v2.4.1
+      - name: Iniciar sesión en Azure
+        uses: Azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Iniciar sesión en azd
+        run: azd auth login --client-id "$AZURE_CLIENT_ID" --tenant-id "$AZURE_TENANT_ID" --federated-credential-provider github
+      - name: Aplicar la infraestructura
+        run: azd provision --no-prompt
+      - name: Publicar los servicios
+        run: azd deploy --no-prompt
+      - name: Comprobar que la API responde
+        run: |
+          url=$(azd env get-value WEB_URL)
+          curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors "$url/readyz"
+          echo "Publicado en <$url>" >> "$GITHUB_STEP_SUMMARY"

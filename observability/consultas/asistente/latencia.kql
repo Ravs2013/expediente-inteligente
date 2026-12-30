@@ -1,0 +1,4 @@
+// Latencia total de un turno por hora, en milisegundos.
+customMetrics
+| where name == "expediente.asistente.latencia_ms"
+| summarize promedio = sum(valueSum) / sum(valueCount), maximo = max(valueMax) by bin(timestamp, 1h)

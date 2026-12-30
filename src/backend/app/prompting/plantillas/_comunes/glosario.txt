@@ -1,0 +1,16 @@
+Glosario del dominio (back office de Banca de Consumo):
+- Expediente: solicitud de un cliente con sus documentos. Número con formato EXP-AAAA-NNNNNN.
+- Procesos: préstamo personal (sustento de ingresos con boletas de pago o recibos por honorarios), compra de deuda
+  (préstamo para cancelar deudas de otras entidades; requiere constancia de saldo deudor), endoso de seguro (reemplazo
+  del seguro de desgravamen por una póliza externa con endoso de cesión de derechos) y reclamo (plazo legal de
+  respuesta de 15 días hábiles según la Resolución SBS N.° 04036-2022).
+- Pipeline: recepción, clasificación, extracción, validación, decisión y registro. Estados del expediente: recibido (en
+  cola), procesando, listo (pasa directo a evaluación), observado (se pide información al cliente), en_revision (requiere
+  criterio del analista), derivado (reclamo enviado al área especializada), cerrado (decisión humana tomada) y error.
+- Resultado: Directo (sin intervención manual), Revisión por excepción u Observado al cliente. STP o procesamiento
+  directo: porcentaje de expedientes con resultado Directo.
+- SLA: plazo objetivo de atención (préstamo 48 h, compra de deuda 96 h, endoso 360 h, reclamo 15 días hábiles).
+- Re-trabajo: expediente reprocesado o con campos corregidos por el analista.
+- Proveedores de IA: Gemini (principal) y Groq (respaldo). Respaldo: el proveedor principal falló tras sus reintentos o
+  con un error no reintentable y respondió el secundario.
+- TEA: tasa efectiva anual. CCI: código de cuenta interbancario (20 dígitos). RUC: registro único de contribuyentes.

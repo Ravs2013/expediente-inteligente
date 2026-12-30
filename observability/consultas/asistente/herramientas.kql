@@ -1,0 +1,5 @@
+// Uso de las herramientas del gateway MCP y sus errores.
+customMetrics
+| where name == "expediente.asistente.herramientas"
+| summarize llamadas = sum(valueSum) by herramienta = tostring(customDimensions["herramienta"]), estado = tostring(customDimensions["estado"]), tipo_error = tostring(customDimensions["tipo_error"])
+| order by llamadas desc

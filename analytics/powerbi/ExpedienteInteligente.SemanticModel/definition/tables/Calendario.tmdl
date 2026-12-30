@@ -1,0 +1,85 @@
+/// Un registro por día, desde la semana del primer expediente.
+table Calendario
+	lineageTag: 3e0516ee-ef1c-5e30-a40c-e4acfaae731f
+	dataCategory: Time
+
+	column Fecha
+		dataType: dateTime
+		isKey
+		formatString: dd/mm/yyyy
+		lineageTag: 983f3ed1-baea-54fd-a482-c8acbf5acca6
+		summarizeBy: none
+		sourceColumn: Fecha
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Año
+		dataType: int64
+		formatString: 0
+		lineageTag: ccfd7298-48b9-512b-9d97-4e8f72b7d345
+		summarizeBy: none
+		sourceColumn: Año
+
+	column 'Clave del mes'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c9d7c3a4-911d-55d5-8d23-9c35835a916f
+		summarizeBy: none
+		sourceColumn: Clave del mes
+
+	column Mes
+		dataType: string
+		lineageTag: 0a39789f-87e6-57da-a4d6-e2e6481ece4f
+		summarizeBy: none
+		sourceColumn: Mes
+		sortByColumn: 'Clave del mes'
+
+	/// Lunes de la semana.
+	column Semana
+		dataType: dateTime
+		formatString: dd/mm
+		lineageTag: b2c1f169-0492-5a91-804e-77e05bf8a622
+		summarizeBy: none
+		sourceColumn: Semana
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Orden del día'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 35ad08d2-3b42-538c-8a22-752d07730c9e
+		summarizeBy: none
+		sourceColumn: Orden del día
+
+	column Día
+		dataType: string
+		lineageTag: 90bbd9ff-2abb-59ea-a588-c3c3ffeb5e5e
+		summarizeBy: none
+		sourceColumn: Día
+		sortByColumn: 'Orden del día'
+
+	partition Calendario = m
+		mode: import
+		source =
+				let
+				    Base = PostgreSQL.Database ( Servidor, BaseDatos ),
+				    Vista = Base{[ Schema = "bi", Item = "calendario" ]}[Data],
+				    Columnas = Table.SelectColumns ( Vista, { "Fecha", "Año", "Clave del mes", "Mes", "Semana", "Orden del día", "Día" } ),
+				    Tipos = Table.TransformColumnTypes (
+				        Columnas,
+				        {
+				            { "Fecha", type date },
+				            { "Año", Int64.Type },
+				            { "Clave del mes", Int64.Type },
+				            { "Mes", type text },
+				            { "Semana", type date },
+				            { "Orden del día", Int64.Type },
+				            { "Día", type text }
+				        }
+				    )
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

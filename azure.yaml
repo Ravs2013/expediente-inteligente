@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+name: expediente-inteligente
+
+requiredVersions:
+  azd: ">= 1.24.0"
+
+# Cada servicio publica su imagen y despliega infra/<servicio>.bicep sobre la plataforma que crea infra/main.bicep.
+services:
+  gateway:
+    project: src/gateway
+    language: py
+    host: containerapp
+
+  backend: # API, web app y asistente, procesador de expedientes y tareas programadas
+    project: src/backend
+    language: py
+    host: containerapp
+    docker:
+      context: .. # src/: la imagen incluye la web app
+    uses:
+      - gateway
+
+  ingesta:
+    project: src/ingesta
+    language: py
+    host: containerapp
+    hooks:
+      postdeploy: # publica los cambios de la base de conocimiento sin esperar al horario del job
+        posix:
+          shell: sh
+          run: az containerapp job start --name "$JOB_INGESTA_NAME" --resource-group "$AZURE_RESOURCE_GROUP" --output none
+        windows:
+          shell: pwsh
+          run: az containerapp job start --name $env:JOB_INGESTA_NAME --resource-group $env:AZURE_RESOURCE_GROUP --output none
+
+# Variables opcionales de los servicios que «azd pipeline config» también copia a GitHub.
+pipeline:
+  variables:
+    - REPLICAS_MINIMAS
+    - LECTORES_BI
+    - BACKEND_AJUSTES

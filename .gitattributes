@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.woff2 binary
+
+# Archivos generados: GitHub los contrae en las revisiones
+uv.lock linguist-generated
+package-lock.json linguist-generated
+analytics/powerbi/*.Report/**/*.json linguist-generated

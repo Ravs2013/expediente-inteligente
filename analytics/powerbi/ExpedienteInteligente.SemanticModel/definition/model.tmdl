@@ -1,0 +1,23 @@
+model Model
+	culture: es-PE
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: es-PE
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["Servidor", "BaseDatos", "Procesos", "Calendario", "Expedientes", "Documentos", "Campos", "Etapas", "Llamadas", "Turnos", "Herramientas", "Valoraciones"]
+
+ref table Procesos
+ref table Calendario
+ref table Expedientes
+ref table Documentos
+ref table Campos
+ref table Etapas
+ref table Llamadas
+ref table Turnos
+ref table Herramientas
+ref table Valoraciones

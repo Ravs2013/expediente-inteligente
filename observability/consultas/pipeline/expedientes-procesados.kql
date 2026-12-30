@@ -1,0 +1,4 @@
+// Expedientes que terminaron el pipeline por hora, según el estado en que quedaron.
+traces
+| where cloud_RoleName == "expediente-procesador" and message == "Expediente procesado"
+| summarize expedientes = count() by bin(timestamp, 1h), estado = tostring(customDimensions["estado"])

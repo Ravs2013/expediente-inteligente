@@ -1,0 +1,58 @@
+/// Valoraciones de los usuarios a las respuestas del asistente.
+table Valoraciones
+	lineageTag: a29728ce-abbc-58c4-9e6a-b7fdbeaa7d3a
+
+	measure 'Valoraciones recibidas' = COUNTROWS ( Valoraciones )
+		formatString: #,0
+		displayFolder: Asistente
+		lineageTag: c917473d-f70e-5470-be36-c9bdc0dada95
+
+	measure '% valoraciones útiles' = DIVIDE ( CALCULATE ( [Valoraciones recibidas], Valoraciones[Valor] = 1 ), [Valoraciones recibidas] )
+		formatString: 0%
+		displayFolder: Asistente
+		lineageTag: 44c957b8-bd22-5ed3-82bd-d8ea492c5bc6
+
+	measure 'Nota de valoraciones' = FORMAT ( [Valoraciones recibidas] + 0, "#,0" ) & " valoraciones"
+		displayFolder: Notas
+		lineageTag: ae5dd617-ba1e-5eb3-8322-da6d4b10b06c
+
+	column 'ID turno'
+		dataType: string
+		isHidden
+		lineageTag: 29955e97-d9b9-5a32-a353-6811454670b6
+		summarizeBy: none
+		sourceColumn: ID turno
+
+	/// 1 si fue útil y -1 si no.
+	column Valor
+		dataType: int64
+		formatString: 0
+		lineageTag: 6e2960a3-5376-5350-be6e-14979ae8a1ca
+		summarizeBy: none
+		sourceColumn: Valor
+
+	column 'Con comentario'
+		dataType: boolean
+		lineageTag: 903a15b6-3355-5f27-b984-5074c5dc7794
+		summarizeBy: none
+		sourceColumn: Con comentario
+
+	partition Valoraciones = m
+		mode: import
+		source =
+				let
+				    Base = PostgreSQL.Database ( Servidor, BaseDatos ),
+				    Vista = Base{[ Schema = "bi", Item = "valoraciones" ]}[Data],
+				    Columnas = Table.SelectColumns ( Vista, { "ID turno", "Valor", "Con comentario" } ),
+				    Tipos = Table.TransformColumnTypes (
+				        Columnas,
+				        {
+				            { "ID turno", type text },
+				            { "Valor", Int64.Type },
+				            { "Con comentario", type logical }
+				        }
+				    )
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,333 @@
+/// Un registro por expediente.
+table Expedientes
+	lineageTag: 3b27d0bf-65ca-5324-be2f-527328ddcae5
+
+	measure 'Expedientes ingresados' = COUNTROWS ( Expedientes )
+		formatString: #,0
+		displayFolder: Volumen
+		lineageTag: 8c8efc83-cb8d-5bf2-b5bd-7d2b990cc07f
+
+	/// Con una decisión humana registrada.
+	measure 'Expedientes cerrados' = CALCULATE ( [Expedientes ingresados], Expedientes[Cerrado] = TRUE () )
+		formatString: #,0
+		displayFolder: Volumen
+		lineageTag: 586c25ce-62db-59c6-b94b-d3ae8a36b198
+
+	measure 'Expedientes abiertos' = CALCULATE ( [Expedientes ingresados], Expedientes[Cerrado] = FALSE () )
+		formatString: #,0
+		displayFolder: Volumen
+		lineageTag: 13b6a659-2780-544c-9277-a908161653f2
+
+	/// Terminaron el pipeline con un resultado.
+	measure 'Expedientes procesados' = CALCULATE ( [Expedientes ingresados], NOT Expedientes[Resultado] IN { "En proceso", "Error" } )
+		formatString: #,0
+		displayFolder: Volumen
+		lineageTag: 42454cb0-0d06-5888-95d5-9270578b29d4
+
+	measure 'Expedientes directos' = CALCULATE ( [Expedientes ingresados], Expedientes[Resultado] = "Directo" )
+		formatString: #,0
+		displayFolder: Flujo
+		lineageTag: 711eac97-a10d-5c5c-ac8c-c2c79c06f316
+
+	/// Expedientes que terminan el pipeline sin excepciones ni observaciones.
+	measure '% procesamiento directo' = DIVIDE ( [Expedientes directos], [Expedientes procesados] )
+		formatString: 0%
+		displayFolder: Flujo
+		lineageTag: 18ee0195-2464-5460-9a82-53967180923c
+
+	measure 'Expedientes con excepción' = CALCULATE ( [Expedientes ingresados], KEEPFILTERS ( NOT ISBLANK ( Expedientes[Motivo de excepción] ) ) )
+		formatString: #,0
+		displayFolder: Flujo
+		lineageTag: 12a56792-903e-549e-84ac-e1361e1ef06b
+
+	/// Trabajo registrado del analista en los expedientes cerrados.
+	measure 'Minutos de revisión por expediente' = CALCULATE ( AVERAGE ( Expedientes[Minutos de revisión] ), Expedientes[Cerrado] = TRUE () )
+		formatString: #,0.0
+		displayFolder: Flujo
+		lineageTag: 267eb9a3-34b0-5aaf-a004-3baa1ec448ef
+
+	/// Horas entre el ingreso y el cierre.
+	measure 'Ciclo mediano (h)' = CALCULATE ( MEDIAN ( Expedientes[Horas de ciclo] ), Expedientes[Cerrado] = TRUE () )
+		formatString: #,0.0
+		displayFolder: Flujo
+		lineageTag: 63734ede-0cf4-50ed-bc3b-31ae065662cc
+
+	/// El 90 % de los expedientes se cierra antes de este valor.
+	measure 'Ciclo p90 (h)' = IF ( [Expedientes cerrados] > 0, CALCULATE ( PERCENTILE.INC ( Expedientes[Horas de ciclo], 0.9 ), Expedientes[Cerrado] = TRUE () ) )
+		formatString: #,0.0
+		displayFolder: Flujo
+		lineageTag: 2adfb2e9-016a-5ed4-a306-13658788eb57
+
+	/// Segundos entre el ingreso y la recomendación.
+	measure 'Pipeline mediano (s)' = MEDIAN ( Expedientes[Segundos de pipeline] )
+		formatString: #,0.0
+		displayFolder: Flujo
+		lineageTag: ff14a36a-9f1d-5846-b0bf-06b21bd792a5
+
+	/// Cerrados dentro del plazo, o abiertos y aún en plazo.
+	measure '% dentro de SLA' = DIVIDE ( CALCULATE ( [Expedientes ingresados], Expedientes[Dentro de SLA] = TRUE () ), [Expedientes ingresados] )
+		formatString: 0%
+		displayFolder: Flujo
+		lineageTag: 4269b128-6054-5a51-a315-2e85c3ec74e3
+
+	/// Se procesaron más de una vez o necesitaron correcciones.
+	measure '% re-trabajo' = DIVIDE ( CALCULATE ( [Expedientes ingresados], Expedientes[Re-trabajo] = TRUE () ), [Expedientes ingresados] )
+		formatString: 0%
+		displayFolder: Flujo
+		lineageTag: 86a39325-4879-5c0a-be14-38190fa17f54
+
+	measure 'Expedientes fuera de SLA' = CALCULATE ( [Expedientes ingresados], Expedientes[Dentro de SLA] = FALSE () )
+		formatString: #,0
+		displayFolder: Flujo
+		lineageTag: 07bb9a77-a2cb-531a-a248-5fd030daff73
+
+	measure 'Horas de revisión' = DIVIDE ( SUM ( Expedientes[Minutos de revisión] ), 60 )
+		formatString: #,0.0
+		displayFolder: Capacidad
+		lineageTag: 23856a3c-03c0-5952-8101-bcc70d3c3281
+
+	/// Estimación: minutos de referencia del trabajo manual menos la revisión registrada, por expediente cerrado.
+	measure 'Horas liberadas' =
+			DIVIDE (
+			    SUMX (
+			        VALUES ( Procesos[Proceso] ),
+			        VAR Referencia = CALCULATE ( MAX ( Procesos[Minutos de referencia] ) )
+			        VAR Revision = [Minutos de revisión por expediente]
+			        RETURN [Expedientes cerrados] * MAX ( Referencia - Revision, 0 )
+			    ),
+			    60
+			)
+		formatString: #,0.0
+		displayFolder: Capacidad
+		lineageTag: 4313e4a9-6c55-54e9-bc14-8c8e87cbae9b
+
+	measure 'Monto solicitado (S/)' = SUM ( Expedientes[Monto (S/)] )
+		formatString: \S\/ #,0
+		displayFolder: Clientes
+		lineageTag: c2c54b27-39d6-54db-b9ed-3203fdddb09e
+
+	/// Suma del ahorro estimado en compra de deuda.
+	measure 'Ahorro mensual para clientes (S/)' = SUM ( Expedientes[Ahorro mensual del cliente (S/)] )
+		formatString: \S\/ #,0
+		displayFolder: Clientes
+		lineageTag: 1380108a-b117-5882-81fd-b1ef84bf2856
+
+	measure 'Clientes con ahorro' = CALCULATE ( [Expedientes ingresados], Expedientes[Ahorro mensual del cliente (S/)] > 0 )
+		formatString: #,0
+		displayFolder: Clientes
+		lineageTag: bbb924e2-d92e-5c97-821d-7677a69e939b
+
+	measure 'Nota de volumen' = FORMAT ( [Expedientes abiertos] + 0, "#,0" ) & " abiertos"
+		displayFolder: Notas
+		lineageTag: bb5b0c63-838a-514c-b130-49b95fc10766
+
+	measure 'Nota de cierre' = FORMAT ( [Expedientes cerrados] + 0, "#,0" ) & " cerrados"
+		displayFolder: Notas
+		lineageTag: 2d73f58f-424c-5cc4-9f7e-7f12dc38a734
+
+	measure 'Nota de procesamiento directo' = FORMAT ( [Expedientes directos] + 0, "#,0" ) & " de " & FORMAT ( [Expedientes procesados] + 0, "#,0" ) & " procesados"
+		displayFolder: Notas
+		lineageTag: 53c1643f-7573-5309-a1aa-5bf8c78d17e8
+
+	measure 'Nota de SLA' = FORMAT ( [Expedientes fuera de SLA] + 0, "#,0" ) & " fuera de plazo"
+		displayFolder: Notas
+		lineageTag: 59e7de6a-d537-5902-9d7d-738f213abc33
+
+	measure 'Nota de ciclo' = "pipeline: " & FORMAT ( [Pipeline mediano (s)], "#,0.0" ) & " s"
+		displayFolder: Notas
+		lineageTag: 2be047b2-b638-5d30-b129-64392f94a78b
+
+	measure 'Nota de ciclo p90' = "mediana: " & FORMAT ( [Ciclo mediano (h)], "#,0.0" ) & " h"
+		displayFolder: Notas
+		lineageTag: adee557d-83d3-57cd-b8dd-c5aeeae7929f
+
+	measure 'Nota de re-trabajo' = "reprocesados o con correcciones"
+		displayFolder: Notas
+		lineageTag: 0a3693d6-bd5d-562c-8b95-e8dce34b2875
+
+	measure 'Nota de capacidad' = "frente a los minutos de referencia"
+		displayFolder: Notas
+		lineageTag: 6cdfd854-1fa0-5179-a8dc-8b3c1a29f0ce
+
+	measure 'Nota de revisión' = FORMAT ( [Horas de revisión], "#,0.0" ) & " horas en el periodo"
+		displayFolder: Notas
+		lineageTag: 9a5b5efd-7a36-55e4-a48f-b15af6f85ede
+
+	measure 'Nota de ahorro' = FORMAT ( [Clientes con ahorro] + 0, "#,0" ) & " clientes de compra de deuda"
+		displayFolder: Notas
+		lineageTag: 38a8728f-77ea-51e8-acfa-38f02259adb5
+
+	measure 'Nota de monto' = "préstamo personal y compra de deuda"
+		displayFolder: Notas
+		lineageTag: 1a72e449-465b-58b8-953a-7a17f2d4894e
+
+	column 'ID expediente'
+		dataType: string
+		isKey
+		lineageTag: 6285ac50-b37b-5678-9354-96cbcc20dc39
+		summarizeBy: none
+		sourceColumn: ID expediente
+
+	/// Fecha de ingreso, en hora de Lima.
+	column Fecha
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: c505ccb0-424b-554a-856e-4f7fbdd382ce
+		summarizeBy: none
+		sourceColumn: Fecha
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Proceso
+		dataType: string
+		isHidden
+		lineageTag: c423b746-82e7-5c03-9c48-45e479c35d1a
+		summarizeBy: none
+		sourceColumn: Proceso
+
+	column Canal
+		dataType: string
+		lineageTag: 461c2b68-ebf6-5b10-921b-b62611b62102
+		summarizeBy: none
+		sourceColumn: Canal
+
+	column Región
+		dataType: string
+		lineageTag: 7a71f753-c186-5819-963c-e12b712f7a25
+		summarizeBy: none
+		sourceColumn: Región
+
+	/// Dependiente o independiente, según los documentos.
+	column 'Tipo de ingreso'
+		dataType: string
+		lineageTag: 9a94d185-c1b8-566b-9eec-d0aeea7dce06
+		summarizeBy: none
+		sourceColumn: Tipo de ingreso
+
+	/// Estado actual en la bandeja.
+	column Estado
+		dataType: string
+		lineageTag: 794d9640-c544-5f4a-8573-3171544dcacd
+		summarizeBy: none
+		sourceColumn: Estado
+
+	/// Resultado del pipeline: Directo, Revisión por excepción u Observado al cliente.
+	column Resultado
+		dataType: string
+		lineageTag: 84dbc306-b5f5-5729-ae47-6bd39658be5f
+		summarizeBy: none
+		sourceColumn: Resultado
+
+	column 'Motivo de excepción'
+		dataType: string
+		lineageTag: d598ab27-9f36-5fcf-837f-b5253f7e98ce
+		summarizeBy: none
+		sourceColumn: Motivo de excepción
+
+	/// Tiempo que el analista dedicó al expediente en la web app.
+	column 'Minutos de revisión'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 10dbffc5-88b2-5677-a2b9-8b3af334fa64
+		summarizeBy: none
+		sourceColumn: Minutos de revisión
+
+	/// Desde el ingreso hasta el fin del procesamiento.
+	column 'Segundos de pipeline'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 8372430d-6414-5067-b180-faaef1d8bb85
+		summarizeBy: none
+		sourceColumn: Segundos de pipeline
+
+	/// Desde el ingreso hasta el cierre; en los abiertos, hasta la última actualización.
+	column 'Horas de ciclo'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 34a72447-7d36-5d65-bf8d-f0bce26685f6
+		summarizeBy: none
+		sourceColumn: Horas de ciclo
+
+	column Cerrado
+		dataType: boolean
+		lineageTag: 36c6ac82-9ee8-5b12-ba45-34c45d3103e1
+		summarizeBy: none
+		sourceColumn: Cerrado
+
+	/// Cerrado dentro del plazo, o abierto y aún en plazo.
+	column 'Dentro de SLA'
+		dataType: boolean
+		lineageTag: 7227e58b-2306-5d9e-80d0-aab9df728732
+		summarizeBy: none
+		sourceColumn: Dentro de SLA
+
+	/// Se procesó más de una vez o el analista corrigió algún campo.
+	column 'Re-trabajo'
+		dataType: boolean
+		lineageTag: 99342a27-494b-5109-8da5-5ef226edd3aa
+		summarizeBy: none
+		sourceColumn: Re-trabajo
+
+	column Analista
+		dataType: string
+		lineageTag: df9f52e7-0301-5900-a0f5-13035455cb0b
+		summarizeBy: none
+		sourceColumn: Analista
+
+	column 'Monto (S/)'
+		dataType: double
+		formatString: \S\/ #,0
+		lineageTag: 8b7b189e-37fd-5ac5-b559-88888906dbe2
+		summarizeBy: none
+		sourceColumn: Monto (S/)
+
+	/// Estimación para compra de deuda.
+	column 'Ahorro mensual del cliente (S/)'
+		dataType: double
+		formatString: \S\/ #,0.00
+		lineageTag: 8960abab-b073-5695-8174-72baaed3650b
+		summarizeBy: none
+		sourceColumn: Ahorro mensual del cliente (S/)
+
+	column Documentos
+		dataType: int64
+		formatString: 0
+		lineageTag: f0209888-101b-54e2-8903-79309738ff67
+		summarizeBy: none
+		sourceColumn: Documentos
+
+	partition Expedientes = m
+		mode: import
+		source =
+				let
+				    Base = PostgreSQL.Database ( Servidor, BaseDatos ),
+				    Vista = Base{[ Schema = "bi", Item = "expedientes" ]}[Data],
+				    Columnas = Table.SelectColumns ( Vista, { "ID expediente", "Fecha", "Proceso", "Canal", "Región", "Tipo de ingreso", "Estado", "Resultado", "Motivo de excepción", "Minutos de revisión", "Segundos de pipeline", "Horas de ciclo", "Cerrado", "Dentro de SLA", "Re-trabajo", "Analista", "Monto (S/)", "Ahorro mensual del cliente (S/)", "Documentos" } ),
+				    Tipos = Table.TransformColumnTypes (
+				        Columnas,
+				        {
+				            { "ID expediente", type text },
+				            { "Fecha", type date },
+				            { "Proceso", type text },
+				            { "Canal", type text },
+				            { "Región", type text },
+				            { "Tipo de ingreso", type text },
+				            { "Estado", type text },
+				            { "Resultado", type text },
+				            { "Motivo de excepción", type text },
+				            { "Minutos de revisión", type number },
+				            { "Segundos de pipeline", type number },
+				            { "Horas de ciclo", type number },
+				            { "Cerrado", type logical },
+				            { "Dentro de SLA", type logical },
+				            { "Re-trabajo", type logical },
+				            { "Analista", type text },
+				            { "Monto (S/)", type number },
+				            { "Ahorro mensual del cliente (S/)", type number },
+				            { "Documentos", Int64.Type }
+				        }
+				    )
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table

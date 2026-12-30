@@ -1,0 +1,46 @@
+{
+  "name": "Expediente Inteligente",
+  "dataColors": [
+    "#1846B8",
+    "#E66A00",
+    "#6F93E8",
+    "#0F7A53",
+    "#8D99B3",
+    "#A85A00",
+    "#002A8D",
+    "#B3261E"
+  ],
+  "foreground": "#1B2540",
+  "foregroundNeutralSecondary": "#5B6782",
+  "background": "#FFFFFF",
+  "backgroundLight": "#F3F5F9",
+  "tableAccent": "#002A8D",
+  "good": "#0F7A53",
+  "neutral": "#A85A00",
+  "bad": "#B3261E",
+  "maximum": "#002A8D",
+  "center": "#6F93E8",
+  "minimum": "#EEF2FA",
+  "textClasses": {
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 22,
+      "color": "#002A8D"
+    },
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 11,
+      "color": "#1B2540"
+    },
+    "header": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 10,
+      "color": "#1B2540"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 9,
+      "color": "#5B6782"
+    }
+  }
+}

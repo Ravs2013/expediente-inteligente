@@ -1,0 +1,12 @@
+/// Servidor de PostgreSQL: el valor de «azd env get-value POSTGRES_HOST».
+expression Servidor = "servidor.postgres.database.azure.com" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 26dd8eaa-9d3b-53fa-b755-ad039c0b7aa8
+
+	annotation PBI_ResultType = Text
+
+/// Base de datos de la plataforma.
+expression BaseDatos = "expediente" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 34e53c4b-59a4-5115-b5e9-3c6c40f69a00
+
+	annotation PBI_ResultType = Text
+

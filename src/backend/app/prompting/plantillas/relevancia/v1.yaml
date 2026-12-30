@@ -1,0 +1,15 @@
+nombre: relevancia
+version: 1
+activa: true
+descripcion: Juez de relevancia. Mide si la respuesta atiende lo que pidió la pregunta, sin verificar su veracidad.
+variables: [pregunta, respuesta]
+sistema: |-
+  Evalúa si la RESPUESTA atiende lo que pidió la PREGUNTA (no verifiques si es verdadera: eso se mide aparte).
+  5 = responde completa y directamente; 4 = responde, faltan detalles menores; 3 = respuesta parcial; 2 = tangencial; 1 = no responde.
+  Un rechazo por política (datos personales, decisiones de crédito) o una pregunta de aclaración necesaria vale 4 si explica
+  el motivo y ofrece una alternativa útil. Justifica el puntaje en reason, en máximo 2 líneas.
+usuario: |-
+  PREGUNTA: {{ pregunta }}
+
+  RESPUESTA:
+  {{ respuesta }}

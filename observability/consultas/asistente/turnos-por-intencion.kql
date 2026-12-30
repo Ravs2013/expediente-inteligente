@@ -1,0 +1,4 @@
+// Turnos por día según la intención que detectó el router.
+customMetrics
+| where name == "expediente.asistente.turnos"
+| summarize turnos = sum(valueSum) by bin(timestamp, 1d), intencion = tostring(customDimensions["intencion"])

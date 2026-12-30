@@ -1,0 +1,87 @@
+# Plataforma local.
+#   docker compose up --build                              todos los servicios; la web app queda en http://localhost:8000
+#   docker compose up --detach --wait postgres azurite     solo lo que necesitan las pruebas
+#
+# Las claves de los proveedores de IA se leen de .env (ver .env.example). Las demás credenciales son solo para desarrollo.
+name: expediente-inteligente
+
+x-postgres: &postgres
+  POSTGRES_HOST: postgres
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD: postgres
+  POSTGRES_SSLMODE: disable
+
+x-backend: &backend
+  image: expediente-backend
+  environment:
+    <<: *postgres
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    GROQ_API_KEY: ${GROQ_API_KEY:-}
+    AZURE_STORAGE_CONNECTION_STRING: AccountName=local;AccountKey=bG9jYWw=;BlobEndpoint=http://azurite:10000/local;QueueEndpoint=http://azurite:10001/local
+    JWT_SIGNING_KEY: solo-para-desarrollo-local-0123456789
+    SAL_SEUDONIMOS: solo-para-desarrollo-local
+    SUPERVISOR_INICIAL_CLAVE: cambiar-al-ingresar
+    MCP_GATEWAY_URL: http://gateway:8080/mcp
+    MCP_GATEWAY_API_KEY: solo-para-desarrollo-local
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: expediente
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, --username, postgres]
+      interval: 3s
+      retries: 20
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    command: azurite --location /data --blobHost 0.0.0.0 --queueHost 0.0.0.0 --skipApiVersionCheck --disableTelemetry
+    environment:
+      AZURITE_ACCOUNTS: local:bG9jYWw=
+    ports: ["127.0.0.1:10000:10000", "127.0.0.1:10001:10001"]
+    volumes: [azurite:/data]
+    healthcheck:
+      test: [CMD, nc, -z, 127.0.0.1, "10001"]
+      interval: 3s
+      retries: 20
+
+  gateway:
+    build: src/gateway
+    environment:
+      <<: *postgres
+      GATEWAY_API_KEYS: solo-para-desarrollo-local
+      SAL_SEUDONIMOS: solo-para-desarrollo-local
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    build:
+      context: src
+      dockerfile: backend/Dockerfile
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      azurite: { condition: service_healthy }
+      gateway: { condition: service_started }
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz')"]
+      interval: 5s
+      start_period: 60s
+      retries: 10
+
+  procesador:
+    <<: *backend
+    pull_policy: never # usa la imagen que construye el servicio api
+    command: [python, -m, app.expedientes.procesador]
+    depends_on:
+      api: { condition: service_healthy } # aplica las migraciones
+
+volumes:
+  postgres:
+  azurite:
